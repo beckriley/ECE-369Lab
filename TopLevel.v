@@ -1,11 +1,14 @@
 `timescale 1ns / 1ps
 
-module Top(Clk, Reset, PCResult, WriteData);
+module Top(Clk, Reset, PCResult, WriteData, BestRow, BestCol);
 
     input         Clk;
     input         Reset;
     output [31:0] PCResult; 
-    output [31:0] WriteData;  
+    output [31:0] WriteData;
+    // Lab 7 outputs: latest best block coordinates from VBSME.
+    output reg [31:0] BestRow;
+    output reg [31:0] BestCol;
 
     localparam [3:0] ALU_PASSA = 4'b1000;
 
@@ -181,4 +184,28 @@ module Top(Clk, Reset, PCResult, WriteData);
     assign PCResult  = (PCPlus4_WB == 32'd0) ? 32'd0 : (PCPlus4_WB - 32'd4);
     assign WriteData = RegWrite_WB ? WB_Data : 32'd0;
 
+    // ========================== LAB 7: VBSME DISPLAY =======================
+    // The VBSME assembly uses $s4 (register 20) for its best row and
+    // $s5 (register 21) for its best column. The function writes these
+    // registers only when it finds a strictly smaller SAD (and resets
+    // them to zero at the beginning of each test).
+    //
+    // Sample the committed writeback bus, not the EX/MEM values, so
+    // wrong-path instructions and bubbles cannot update these outputs.
+    // A best row and best column are committed on consecutive clock edges;
+    // the display may briefly show an intermediate pair between writes.
+    // No new register-file port or forwarding logic is required.
+    always @(posedge Clk or posedge Reset) begin
+        if (Reset) begin
+            BestRow <= 32'd0;
+            BestCol <= 32'd0;
+        end else if (RegWrite_WB) begin
+            if (DestReg_WB == 5'd20)
+                BestRow <= WB_Data;
+            if (DestReg_WB == 5'd21)
+                BestCol <= WB_Data;
+        end
+    end
+
 endmodule
+
