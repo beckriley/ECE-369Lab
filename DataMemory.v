@@ -4,7 +4,7 @@
 // ECE369 - Computer Architecture
 // 
 // Module - data_memory.v
-// Description - 32-Bit wide data memory.
+// Description - 32-Bit wide data memory. Updated for lab 7.
 //
 // INPUTS:-
 // Address: 32-Bit address input port.
@@ -35,6 +35,18 @@
 // of the "Address" input to index any of the 256 words. 
 ////////////////////////////////////////////////////////////////////////////////
 
+`timescale 1ns / 1ps
+
+////////////////////////////////////////////////////////////////////////////////
+// ECE369A - Lab 7: Data Memory
+// 4096 x 32-bit words (16 KiB), byte addressed.
+// Needed because the five VBSME data sets occupy 3108 words.
+// Port names and word/halfword/byte read-write behavior remain unchanged.
+// Initialize with $readmemh("data_memory.mem", memory).
+// Address[13:2] selects a word, Address[1:0] selects bytes within it.
+// NOTE: Higher address bits are not decoded, matching the Lab 6 architecture.
+////////////////////////////////////////////////////////////////////////////////
+
 module DataMemory(Address, WriteData, Clk, MemWrite, MemRead, MemSize, ReadData);
  
     input  [31:0] Address;
@@ -46,16 +58,16 @@ module DataMemory(Address, WriteData, Clk, MemWrite, MemRead, MemSize, ReadData)
  
     output reg [31:0] ReadData;
  
-    reg [31:0] memory [0:1023];
+    reg [31:0] memory [0:4095];
     integer i;
  
     initial begin
-        for (i = 0; i < 1024; i = i + 1)
+        for (i = 0; i < 4096; i = i + 1)
             memory[i] = 32'b0;
         $readmemh("data_memory.mem", memory);
     end
  
-    wire [9:0]  Index = Address[11:2];
+    wire [11:0] Index = Address[13:2];
     wire [31:0] Word  = memory[Index];
  
     // ---------------- store: merge the new byte / half into the old word ----------------
@@ -110,3 +122,4 @@ module DataMemory(Address, WriteData, Clk, MemWrite, MemRead, MemSize, ReadData)
     end
  
 endmodule
+
