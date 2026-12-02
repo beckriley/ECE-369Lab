@@ -69,14 +69,18 @@ module RegisterFile(ReadRegister1, ReadRegister2, WriteRegister, WriteData, RegW
 			registers[i] <= 32'b0;
 	end
 
+	// MIPS register $zero (index 0) must always read as zero.
+	// Preserve the existing positive-edge write timing.
 	always @(posedge Clk) begin
-		if(RegWrite && WriteRegister != 5'd0)
+		if (RegWrite && (WriteRegister != 5'd0))
 			registers[WriteRegister] <= WriteData;
 	end
 
+	// Preserve the existing negative-edge, registered read timing.
 	always @(negedge Clk) begin
-		ReadData1 <= registers[ReadRegister1];
-		ReadData2 <= registers[ReadRegister2];
+		ReadData1 <= (ReadRegister1 == 5'd0) ? 32'b0 : registers[ReadRegister1];
+		ReadData2 <= (ReadRegister2 == 5'd0) ? 32'b0 : registers[ReadRegister2];
 	end
 	
 endmodule
+
